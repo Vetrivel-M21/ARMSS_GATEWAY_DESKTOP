@@ -104,19 +104,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final identifier = _usernameController.text.trim();
     final password = _passwordController.text;
 
-    final portalResult = await ref
-        .read(portalSessionControllerProvider.notifier)
-        .login(identifier: identifier, password: password);
+    try {
+      final portalResult = await ref
+          .read(portalSessionControllerProvider.notifier)
+          .login(identifier: identifier, password: password);
 
-    if (portalResult.isSuccess) {
-      return; // portal login succeeded — MisApp reacts to portalSessionControllerProvider
+      if (portalResult.isSuccess) {
+        return; // portal login succeeded — MisApp reacts to portalSessionControllerProvider
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = portalResult.errorOrNull?.message ?? 'Invalid username/email or password.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = 'Login failed (${e.runtimeType}): $e';
+      });
     }
-
-    if (!mounted) return;
-    setState(() {
-      _isSubmitting = false;
-      _errorMessage = portalResult.errorOrNull?.message ?? 'Invalid username/email or password.';
-    });
   }
 
   @override

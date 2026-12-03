@@ -11,6 +11,8 @@ import '../domain/entities/portal_session.dart';
 import '../domain/repositories/portal_auth_repository.dart';
 
 class PortalAuthRepositoryImpl implements PortalAuthRepository {
+  static const _requestTimeout = Duration(seconds: 15);
+
   Uri _uri(String path) => Uri.parse('${GatewayApiClient.apiBaseUrl}$path');
 
   Future<Map<String, dynamic>> _post(
@@ -18,14 +20,78 @@ class PortalAuthRepositoryImpl implements PortalAuthRepository {
     Map<String, dynamic> body, {
     Map<String, String>? headers,
   }) async {
-    final response = await http
-        .post(
-          _uri(path),
-          headers: {'Content-Type': 'application/json', ...?headers},
-          body: jsonEncode(body),
-        )
-        .timeout(const Duration(seconds: 10));
-    return jsonDecode(response.body) as Map<String, dynamic>;
+    final client = http.Client();
+    try {
+      final response = await client
+          .post(
+            _uri(path),
+            headers: {'Content-Type': 'application/json', ...?headers},
+            body: jsonEncode(body),
+          )
+          .timeout(_requestTimeout);
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<void> _logLoginError(
+    String endpoint,
+    Object error,
+    StackTrace stackTrace,
+  ) async {
+    try {
+      final baseDir = Platform.isWindows
+          ? (Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path)
+          : Directory.systemTemp.path;
+      final logDir = Directory(
+        '$baseDir${Platform.pathSeparator}ARMSS Gateway',
+      );
+      if (!await logDir.exists()) {
+        await logDir.create(recursive: true);
+      }
+      final logFile = File(
+        '${logDir.path}${Platform.pathSeparator}portal_login_debug.log',
+      );
+      final timestamp = DateTime.now().toIso8601String();
+      final entry =
+          '[$timestamp] [$endpoint] ${error.runtimeType}: $error\n$stackTrace\n';
+      await logFile.writeAsString(entry, mode: FileMode.append, flush: true);
+    } catch (_) {
+      // Never let debug logging failures block or crash login error handling.
+    }
+  }
+
+  Future<Failure<T>> _handleAuthError<T>(
+    String endpoint,
+    Object error,
+    StackTrace stackTrace,
+  ) async {
+    await _logLoginError(endpoint, error, stackTrace);
+    if (error is SocketException) {
+      return Failure(
+        NetworkException(
+          'Could not reach the ARMSS Gateway server (${error.message}).',
+        ),
+      );
+    }
+    if (error is TimeoutException) {
+      return const Failure(
+        NetworkException(
+          'Request timed out after 15 seconds while contacting the ARMSS Gateway server.',
+        ),
+      );
+    }
+    if (error is FormatException) {
+      return const Failure(
+        NetworkException(
+          'Received an invalid response from the ARMSS Gateway server.',
+        ),
+      );
+    }
+    return Failure(
+      NetworkException('Request failed (${error.runtimeType}): $error'),
+    );
   }
 
   String _errorMessage(Map<String, dynamic> body, String fallback) =>
@@ -57,16 +123,8 @@ class PortalAuthRepositoryImpl implements PortalAuthRepository {
       }
       final data = body['data'] as Map<String, dynamic>;
       return Success((data['user_id'] as num).toInt());
-    } on SocketException {
-      return const Failure(
-        NetworkException('Could not reach the ARMSS Gateway server.'),
-      );
-    } on TimeoutException {
-      return const Failure(
-        NetworkException('Timed out contacting the ARMSS Gateway server.'),
-      );
-    } catch (e) {
-      return Failure(NetworkException('Unexpected error: $e'));
+    } catch (e, st) {
+      return _handleAuthError('/portal/auth', e, st);
     }
   }
 
@@ -122,16 +180,8 @@ class PortalAuthRepositoryImpl implements PortalAuthRepository {
           grantedLinkKeys: (data['granted_link_keys'] as List).cast<String>(),
         ),
       );
-    } on SocketException {
-      return const Failure(
-        NetworkException('Could not reach the ARMSS Gateway server.'),
-      );
-    } on TimeoutException {
-      return const Failure(
-        NetworkException('Timed out contacting the ARMSS Gateway server.'),
-      );
-    } catch (e) {
-      return Failure(NetworkException('Unexpected error: $e'));
+    } catch (e, st) {
+      return _handleAuthError('/portal/auth', e, st);
     }
   }
 
@@ -238,16 +288,8 @@ class PortalAuthRepositoryImpl implements PortalAuthRepository {
         );
       }
       return const Success(null);
-    } on SocketException {
-      return const Failure(
-        NetworkException('Could not reach the ARMSS Gateway server.'),
-      );
-    } on TimeoutException {
-      return const Failure(
-        NetworkException('Timed out contacting the ARMSS Gateway server.'),
-      );
-    } catch (e) {
-      return Failure(NetworkException('Unexpected error: $e'));
+    } catch (e, st) {
+      return _handleAuthError('/portal/auth', e, st);
     }
   }
 
@@ -272,16 +314,8 @@ class PortalAuthRepositoryImpl implements PortalAuthRepository {
         );
       }
       return const Success(null);
-    } on SocketException {
-      return const Failure(
-        NetworkException('Could not reach the ARMSS Gateway server.'),
-      );
-    } on TimeoutException {
-      return const Failure(
-        NetworkException('Timed out contacting the ARMSS Gateway server.'),
-      );
-    } catch (e) {
-      return Failure(NetworkException('Unexpected error: $e'));
+    } catch (e, st) {
+      return _handleAuthError('/portal/auth', e, st);
     }
   }
 }

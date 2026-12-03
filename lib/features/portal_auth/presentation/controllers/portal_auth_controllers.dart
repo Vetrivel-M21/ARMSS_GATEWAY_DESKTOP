@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +17,8 @@ final portalAuthRepositoryProvider = Provider<PortalAuthRepository>(
 );
 
 const _tokenPrefsKey = 'portal_auth_token';
+const _fallbackDeviceIdPrefsKey = 'armss_device_id';
+const _fallbackMachineFingerprintPrefsKey = 'portal_fallback_machine_fingerprint';
 
 /// Holds the logged-in portal user's session (separate from the app's local
 /// ledger login) and persists just the token locally, so re-opening the app
@@ -67,12 +71,63 @@ class PortalSessionController extends AsyncNotifier<PortalSession?> {
     }
   }
 
+  Future<String> _getOrCreateFallbackUuid(
+    SharedPreferences prefs,
+    String key, {
+    String prefix = '',
+  }) async {
+    final existing = prefs.getString(key);
+    if (existing != null && existing.isNotEmpty) {
+      return existing;
+    }
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final uuid =
+        '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+    final value = '$prefix$uuid';
+    await prefs.setString(key, value);
+    return value;
+  }
+
+  Future<String> _resolveDeviceIdSafe(SharedPreferences prefs) async {
+    try {
+      final id = await DeviceIdentityService().getDeviceId().timeout(
+        const Duration(seconds: 2),
+      );
+      if (id.isNotEmpty) return id;
+    } catch (_) {
+      // Fall back to a persistent locally saved UUID on timeout or error.
+    }
+    return _getOrCreateFallbackUuid(
+      prefs,
+      _fallbackDeviceIdPrefsKey,
+      prefix: 'dev_',
+    );
+  }
+
+  Future<String> _resolveMachineFingerprintSafe(SharedPreferences prefs) async {
+    try {
+      final hostname = await Future<String>(
+        () => Platform.localHostname,
+      ).timeout(const Duration(seconds: 2));
+      if (hostname.isNotEmpty) return hostname;
+    } catch (_) {
+      // Fall back to a persistent locally saved UUID on timeout or error.
+    }
+    return _getOrCreateFallbackUuid(prefs, _fallbackMachineFingerprintPrefsKey);
+  }
+
   Future<Result<void>> login({
     required String identifier,
     required String password,
   }) async {
     final bindingService = ref.read(deviceAccountBindingServiceProvider);
-    final deviceId = await DeviceIdentityService().getDeviceId();
+    final prefs = await SharedPreferences.getInstance();
+    final deviceId = await _resolveDeviceIdSafe(prefs);
+    final machineFingerprint = await _resolveMachineFingerprintSafe(prefs);
 
     // Authenticate with server - the server is the authoritative source for device locking
     final result = await ref
@@ -81,7 +136,7 @@ class PortalSessionController extends AsyncNotifier<PortalSession?> {
           identifier: identifier,
           password: password,
           deviceId: deviceId,
-          machineFingerprint: Platform.localHostname,
+          machineFingerprint: machineFingerprint,
         );
     final session = result.valueOrNull;
     if (session == null) return Failure(result.errorOrNull!);
@@ -97,7 +152,6 @@ class PortalSessionController extends AsyncNotifier<PortalSession?> {
       );
     }
 
-    final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenPrefsKey, session.token);
     state = AsyncData(session);
 

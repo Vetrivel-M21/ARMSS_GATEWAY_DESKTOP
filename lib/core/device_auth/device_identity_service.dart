@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -20,6 +21,7 @@ class DeviceIdentity {
 class DeviceIdentityService {
   static const _prefDeviceId = 'armss_device_id';
   static const _prefDeviceToken = 'armss_device_token';
+  static const _hardwareLookupTimeout = Duration(seconds: 2);
 
   static String? _cachedDeviceId;
   static String? _cachedDeviceToken;
@@ -54,8 +56,14 @@ class DeviceIdentityService {
     }
 
     if (deviceId == null) {
-      deviceId = await _getStableHardwareDeviceId();
-      await prefs.setString(_prefDeviceId, deviceId);
+      try {
+        deviceId = await _getStableHardwareDeviceId().timeout(
+          _hardwareLookupTimeout,
+        );
+        await prefs.setString(_prefDeviceId, deviceId);
+      } catch (_) {
+        deviceId = await _getOrCreatePersistentFallbackId(prefs);
+      }
     }
 
     _cachedDeviceId = deviceId;
@@ -70,18 +78,54 @@ class DeviceIdentityService {
 
   /// Returns the current Device ID (generating one if not existing).
   Future<String> getDeviceId() async {
-    final identity = await getIdentity();
-    if (identity != null) {
-      return identity.deviceId;
+    try {
+      final identity = await getIdentity().timeout(_hardwareLookupTimeout);
+      if (identity != null) {
+        return identity.deviceId;
+      }
+    } catch (_) {
+      // Fall through to persistent local fallback ID.
     }
+
     final prefs = await SharedPreferences.getInstance();
     var id = prefs.getString(_prefDeviceId);
-    if (id == null) {
-      id = await _getStableHardwareDeviceId();
-      await prefs.setString(_prefDeviceId, id);
+    if (id != null && id.isNotEmpty) {
+      _cachedDeviceId = id;
+      return id;
     }
-    _cachedDeviceId = id;
-    return id;
+
+    try {
+      id = await _getStableHardwareDeviceId().timeout(_hardwareLookupTimeout);
+      await prefs.setString(_prefDeviceId, id);
+      _cachedDeviceId = id;
+      return id;
+    } catch (_) {
+      return _getOrCreatePersistentFallbackId(prefs);
+    }
+  }
+
+  Future<String> _getOrCreatePersistentFallbackId([
+    SharedPreferences? existingPrefs,
+  ]) async {
+    if (_cachedDeviceId != null && _cachedDeviceId!.isNotEmpty) {
+      return _cachedDeviceId!;
+    }
+    try {
+      final prefs = existingPrefs ?? await SharedPreferences.getInstance();
+      final saved = prefs.getString(_prefDeviceId);
+      if (saved != null && saved.isNotEmpty) {
+        _cachedDeviceId = saved;
+        return saved;
+      }
+      final fallbackId = _generateRandomDeviceId();
+      await prefs.setString(_prefDeviceId, fallbackId);
+      _cachedDeviceId = fallbackId;
+      return fallbackId;
+    } catch (_) {
+      final fallbackId = _generateRandomDeviceId();
+      _cachedDeviceId = fallbackId;
+      return fallbackId;
+    }
   }
 
   /// Persists a new or rotated device token.
@@ -207,7 +251,7 @@ class DeviceIdentityService {
           r'HKLM\SOFTWARE\Microsoft\Cryptography',
           '/v',
           'MachineGuid',
-        ]);
+        ]).timeout(_hardwareLookupTimeout);
         if (result.exitCode == 0) {
           final output = result.stdout as String;
           final match = RegExp(r'MachineGuid\s+REG_SZ\s+([^\r\n]+)').firstMatch(output);
