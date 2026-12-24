@@ -180,9 +180,17 @@ class _PortalUsersAdminScreenState extends ConsumerState<PortalUsersAdminScreen>
   }
 
   Future<void> _editLink([AdminPortalLink? link]) async {
+    final existingCategories = [
+      if (_links != null)
+        for (final item in _links!)
+          if (item.tabName.trim().isNotEmpty) item.tabName.trim(),
+    ];
     final value = await showDialog<LinkFormValue>(
       context: context,
-      builder: (_) => PortalLinkFormDialog(link: link),
+      builder: (_) => PortalLinkFormDialog(
+        link: link,
+        existingCategories: existingCategories,
+      ),
     );
     if (value == null || !mounted) return;
     final result = await ref.read(portalAdminRepositoryProvider).saveLink(
@@ -300,7 +308,7 @@ class _PortalUsersAdminScreenState extends ConsumerState<PortalUsersAdminScreen>
   Future<void> _editGrants(AdminPortalUser user) async {
     final selected = await showDialog<Set<String>>(
       context: context,
-      builder: (_) => _GrantsDialog(user: user),
+      builder: (_) => _GrantsDialog(user: user, initialLinks: _links),
     );
     if (selected == null || !mounted) return;
 
@@ -2180,21 +2188,59 @@ class _PortalUsersAdminScreenState extends ConsumerState<PortalUsersAdminScreen>
   }
 }
 
-class _GrantsDialog extends StatefulWidget {
+class _GrantsDialog extends ConsumerStatefulWidget {
   final AdminPortalUser user;
-  const _GrantsDialog({required this.user});
+  final List<AdminPortalLink>? initialLinks;
+  const _GrantsDialog({required this.user, this.initialLinks});
 
   @override
-  State<_GrantsDialog> createState() => _GrantsDialogState();
+  ConsumerState<_GrantsDialog> createState() => _GrantsDialogState();
 }
 
-class _GrantsDialogState extends State<_GrantsDialog> {
+class _GrantsDialogState extends ConsumerState<_GrantsDialog> {
   late final Set<String> _selected = widget.user.grantedLinkKeys.toSet();
+  List<PortalCatalogEntry>? _entries;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialLinks != null) {
+      _entries = _toCatalogEntries(widget.initialLinks!);
+    } else {
+      _loadCatalog();
+    }
+  }
+
+  List<PortalCatalogEntry> _toCatalogEntries(List<AdminPortalLink> links) {
+    final entries = [
+      for (final link in links)
+        if (link.isActive || _selected.contains(link.key))
+          PortalCatalogEntry(
+            key: link.key,
+            tabName: link.tabName.trim().isNotEmpty ? link.tabName.trim() : 'Other',
+            label: link.name,
+          ),
+    ];
+    return entries.isNotEmpty ? entries : kPortalLinkCatalog;
+  }
+
+  Future<void> _loadCatalog() async {
+    setState(() => _loading = true);
+    final result = await ref.read(portalAdminRepositoryProvider).listLinks();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      final links = result.valueOrNull;
+      _entries = links != null ? _toCatalogEntries(links) : kPortalLinkCatalog;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final catalog = _entries ?? kPortalLinkCatalog;
     final byTab = <String, List<PortalCatalogEntry>>{};
-    for (final entry in kPortalLinkCatalog) {
+    for (final entry in catalog) {
       byTab.putIfAbsent(entry.tabName, () => []).add(entry);
     }
 
@@ -2203,7 +2249,9 @@ class _GrantsDialogState extends State<_GrantsDialog> {
       content: SizedBox(
         width: 720,
         height: 480,
-        child: SingleChildScrollView(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
