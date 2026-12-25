@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../core/updates/app_update_service.dart';
 
-/// Standardized ARMSS INFO TECH footer shown at the bottom of every screen.
+/// Standardized ARMSS INFOTECH footer shown at the bottom of every screen.
 /// Displays application version and brand credits.
 class AppFooter extends StatelessWidget {
   const AppFooter({super.key});
@@ -34,12 +34,14 @@ class AppFooter extends StatelessWidget {
               text: 'ARMSS Gateway v$currentAppVersion  •  ',
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkInkSecondary : const Color(0xFF4B5563),
+                color: isDark
+                    ? AppColors.darkInkSecondary
+                    : const Color(0xFF4B5563),
               ),
             ),
             const TextSpan(text: 'Software designed and developed by '),
             TextSpan(
-              text: 'ARMSS INFO TECH',
+              text: 'ARMSS INFOTECH',
               style: const TextStyle(
                 color: Color(0xFF0284C7),
                 fontWeight: FontWeight.w700,

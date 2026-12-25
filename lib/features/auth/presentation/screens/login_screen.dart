@@ -44,7 +44,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   void _checkInitialCapsLock() {
     try {
-      final isCaps = HardwareKeyboard.instance.lockModesEnabled.contains(KeyboardLockMode.capsLock);
+      final isCaps = HardwareKeyboard.instance.lockModesEnabled.contains(
+        KeyboardLockMode.capsLock,
+      );
       if (isCaps != _isCapsLockOn) {
         setState(() => _isCapsLockOn = isCaps);
       }
@@ -53,7 +55,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   bool _handleKeyEvent(KeyEvent event) {
     try {
-      final isCaps = HardwareKeyboard.instance.lockModesEnabled.contains(KeyboardLockMode.capsLock);
+      final isCaps = HardwareKeyboard.instance.lockModesEnabled.contains(
+        KeyboardLockMode.capsLock,
+      );
       if (isCaps != _isCapsLockOn && mounted) {
         setState(() => _isCapsLockOn = isCaps);
       }
@@ -116,7 +120,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _errorMessage = portalResult.errorOrNull?.message ?? 'Invalid username/email or password.';
+        _errorMessage =
+            portalResult.errorOrNull?.message ??
+            'Invalid username/email or password.';
       });
     } catch (e) {
       if (!mounted) return;
@@ -152,15 +158,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Row(
                 children: [
                   // Left panel (~45% width): dark navy brand showcase
-                  Expanded(
-                    flex: 45,
-                    child: _buildLeftBrandPanel(context),
-                  ),
+                  Expanded(flex: 45, child: _buildLeftBrandPanel(context)),
 
                   // Right panel (~55% width): form container
                   Expanded(
                     flex: 55,
-                    child: _buildRightFormPanel(context, isDark, showLogoOnTop: false),
+                    child: _buildRightFormPanel(
+                      context,
+                      isDark,
+                      showLogoOnTop: false,
+                    ),
                   ),
                 ],
               ),
@@ -212,7 +219,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// Compact single-column layout for window width < 800px
   Widget _buildCompactLayout(BuildContext context, bool isDark) {
     final surfaceColor = isDark ? AppColors.darkSurfacePanel : Colors.white;
-    final borderColor = isDark ? AppColors.darkLineHairline : AppColors.lineHairline;
+    final borderColor = isDark
+        ? AppColors.darkLineHairline
+        : AppColors.lineHairline;
 
     return Column(
       children: [
@@ -220,7 +229,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
+                ),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     minHeight: constraints.maxHeight - 48,
@@ -240,14 +252,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 BoxShadow(
                                   color: isDark
                                       ? Colors.black.withValues(alpha: 0.35)
-                                      : const Color(0xFF0F172A).withValues(alpha: 0.07),
+                                      : const Color(0xFF0F172A)
+                                            .withValues(alpha: 0.07),
                                   blurRadius: 28,
                                   offset: const Offset(0, 10),
                                 ),
                               ],
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 36),
-                            child: _buildLoginForm(context, isDark, showLogoOnTop: true),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 36,
+                            ),
+                            child: _buildLoginForm(
+                              context,
+                              isDark,
+                              showLogoOnTop: true,
+                            ),
                           ),
                           const SizedBox(height: 24),
                           _buildTrustRow(context, isDark),
@@ -338,7 +358,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 children: [
                   // Logo enlarged by ~20% in crisp white rounded tile
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 20),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 26,
+                      vertical: 20,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(18),
@@ -450,11 +473,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             color: const Color(0xFF6366F1).withValues(alpha: 0.18),
             borderRadius: BorderRadius.circular(6),
           ),
-          child: Icon(
-            icon,
-            size: 14,
-            color: const Color(0xFFA5B4FC),
-          ),
+          child: Icon(icon, size: 14, color: const Color(0xFFA5B4FC)),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -473,9 +492,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   /// Right panel (~55%): Centered card with subtle indigo background blobs & dot grid
-  Widget _buildRightFormPanel(BuildContext context, bool isDark, {required bool showLogoOnTop}) {
+  Widget _buildRightFormPanel(
+    BuildContext context,
+    bool isDark, {
+    required bool showLogoOnTop,
+  }) {
     final surfaceColor = isDark ? AppColors.darkSurfacePanel : Colors.white;
-    final borderColor = isDark ? AppColors.darkLineHairline : AppColors.lineHairline;
+    final borderColor = isDark
+        ? AppColors.darkLineHairline
+        : AppColors.lineHairline;
 
     return Column(
       children: [
@@ -540,7 +565,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               LayoutBuilder(
                 builder: (context, constraints) {
                   return SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 32,
+                      vertical: 28,
+                    ),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
                         minHeight: constraints.maxHeight - 56,
@@ -556,26 +584,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 decoration: BoxDecoration(
                                   color: surfaceColor,
                                   borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: borderColor, width: 1),
+                                  border: Border.all(
+                                    color: borderColor,
+                                    width: 1,
+                                  ),
                                   boxShadow: [
                                     BoxShadow(
                                       color: isDark
                                           ? Colors.black.withValues(alpha: 0.35)
-                                          : const Color(0xFF0F172A).withValues(alpha: 0.07),
+                                          : const Color(0xFF0F172A)
+                                                .withValues(alpha: 0.07),
                                       blurRadius: 30,
                                       offset: const Offset(0, 10),
                                     ),
                                     BoxShadow(
                                       color: isDark
                                           ? Colors.black.withValues(alpha: 0.15)
-                                          : const Color(0xFF0F172A).withValues(alpha: 0.02),
+                                          : const Color(0xFF0F172A)
+                                                .withValues(alpha: 0.02),
                                       blurRadius: 10,
                                       offset: const Offset(0, 2),
                                     ),
                                   ],
                                 ),
                                 padding: const EdgeInsets.all(38),
-                                child: _buildLoginForm(context, isDark, showLogoOnTop: showLogoOnTop),
+                                child: _buildLoginForm(
+                                  context,
+                                  isDark,
+                                  showLogoOnTop: showLogoOnTop,
+                                ),
                               ),
 
                               const SizedBox(height: 24),
@@ -600,7 +637,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   /// Trust items and help line below the card
   Widget _buildTrustRow(BuildContext context, bool isDark) {
-    final textColor = isDark ? AppColors.darkInkSecondary : AppColors.inkSecondary;
+    final textColor = isDark
+        ? AppColors.darkInkSecondary
+        : AppColors.inkSecondary;
     final iconColor = isDark ? const Color(0xFFA5B4FC) : AppColors.accentIndigo;
 
     return Column(
@@ -612,9 +651,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           spacing: 20,
           runSpacing: 8,
           children: [
-            _buildTrustBadge(Icons.verified_user_outlined, 'Secure sign-in', iconColor, textColor),
-            _buildTrustBadge(Icons.devices_rounded, 'Device-protected', iconColor, textColor),
-            _buildTrustBadge(Icons.history_rounded, 'Activity logged', iconColor, textColor),
+            _buildTrustBadge(
+              Icons.verified_user_outlined,
+              'Secure sign-in',
+              iconColor,
+              textColor,
+            ),
+            _buildTrustBadge(
+              Icons.devices_rounded,
+              'Device-protected',
+              iconColor,
+              textColor,
+            ),
+            _buildTrustBadge(
+              Icons.history_rounded,
+              'Activity logged',
+              iconColor,
+              textColor,
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -631,7 +685,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Widget _buildTrustBadge(IconData icon, String label, Color iconColor, Color textColor) {
+  Widget _buildTrustBadge(
+    IconData icon,
+    String label,
+    Color iconColor,
+    Color textColor,
+  ) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -650,7 +709,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   /// The core login form
-  Widget _buildLoginForm(BuildContext context, bool isDark, {required bool showLogoOnTop}) {
+  Widget _buildLoginForm(
+    BuildContext context,
+    bool isDark, {
+    required bool showLogoOnTop,
+  }) {
     final isLocked = _boundAccount != null;
 
     return Form(
@@ -710,7 +773,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     : const Color(0xFFEEF2FF),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: AppColors.accentIndigo.withValues(alpha: isDark ? 0.35 : 0.25),
+                  color: AppColors.accentIndigo.withValues(
+                    alpha: isDark ? 0.35 : 0.25,
+                  ),
                   width: 1,
                 ),
               ),
@@ -770,7 +835,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               labelStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkInkSecondary : const Color(0xFF374151),
+                color: isDark
+                    ? AppColors.darkInkSecondary
+                    : const Color(0xFF374151),
               ),
               floatingLabelStyle: const TextStyle(
                 fontSize: 12,
@@ -787,17 +854,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 size: 19,
                 color: isLocked
                     ? AppColors.accentIndigo
-                    : (isDark ? AppColors.darkInkSecondary : AppColors.inkSecondary),
+                    : (isDark
+                          ? AppColors.darkInkSecondary
+                          : AppColors.inkSecondary),
               ),
               filled: true,
               fillColor: isLocked
                   ? (isDark ? const Color(0xFF131C2E) : const Color(0xFFF1F3F9))
                   : (isDark ? AppColors.darkSurfacePanel : Colors.white),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.darkLineHairline : AppColors.lineHairline,
+                  color: isDark
+                      ? AppColors.darkLineHairline
+                      : AppColors.lineHairline,
                   width: 1,
                 ),
               ),
@@ -823,7 +897,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
             ),
-            validator: (v) => (v == null || v.trim().isEmpty) ? 'Username or email is required' : null,
+            validator: (v) => (v == null || v.trim().isEmpty)
+                ? 'Username or email is required'
+                : null,
             onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
           ),
           const SizedBox(height: 18),
@@ -839,7 +915,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               labelStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkInkSecondary : const Color(0xFF374151),
+                color: isDark
+                    ? AppColors.darkInkSecondary
+                    : const Color(0xFF374151),
               ),
               floatingLabelStyle: const TextStyle(
                 fontSize: 12,
@@ -854,7 +932,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               prefixIcon: Icon(
                 Icons.lock_outline_rounded,
                 size: 19,
-                color: isDark ? AppColors.darkInkSecondary : AppColors.inkSecondary,
+                color: isDark
+                    ? AppColors.darkInkSecondary
+                    : AppColors.inkSecondary,
               ),
               suffixIcon: Semantics(
                 label: _obscurePassword ? 'Show password' : 'Hide password',
@@ -863,21 +943,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   message: _obscurePassword ? 'Show password' : 'Hide password',
                   child: IconButton(
                     icon: Icon(
-                      _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
                       size: 19,
-                      color: isDark ? AppColors.darkInkSecondary : AppColors.inkSecondary,
+                      color: isDark
+                          ? AppColors.darkInkSecondary
+                          : AppColors.inkSecondary,
                     ),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
                   ),
                 ),
               ),
               filled: true,
               fillColor: isDark ? AppColors.darkSurfacePanel : Colors.white,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.darkLineHairline : AppColors.lineHairline,
+                  color: isDark
+                      ? AppColors.darkLineHairline
+                      : AppColors.lineHairline,
                   width: 1,
                 ),
               ),
@@ -903,7 +993,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
             ),
-            validator: (v) => (v == null || v.isEmpty) ? 'Password is required' : null,
+            validator: (v) =>
+                (v == null || v.isEmpty) ? 'Password is required' : null,
             onFieldSubmitted: (_) => _submit(),
           ),
 
@@ -939,11 +1030,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 label: 'Forgot password',
                 child: InkWell(
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PortalForgotPasswordScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const PortalForgotPasswordScreen(),
+                    ),
                   ),
                   borderRadius: BorderRadius.circular(4),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
                     child: Text(
                       'Forgot password?',
                       style: TextStyle(
@@ -969,7 +1065,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     : const Color(0xFFFEF2F2),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: AppColors.signalError.withValues(alpha: isDark ? 0.45 : 0.3),
+                  color: AppColors.signalError.withValues(
+                    alpha: isDark ? 0.45 : 0.3,
+                  ),
                   width: 1,
                 ),
               ),
@@ -1010,7 +1108,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             onPressed: _isSubmitting ? null : _submit,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.accentIndigo,
-              disabledBackgroundColor: AppColors.accentIndigo.withValues(alpha: 0.6),
+              disabledBackgroundColor: AppColors.accentIndigo.withValues(
+                alpha: 0.6,
+              ),
               foregroundColor: Colors.white,
               minimumSize: const Size.fromHeight(48),
               elevation: 0,
@@ -1053,7 +1153,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 TextButton(
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PortalRegisterScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const PortalRegisterScreen(),
+                    ),
                   ),
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -1078,7 +1180,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   /// Bottom footer: version on left (if enabled), company credits on right
-  Widget _buildFooter(BuildContext context, bool isDark, {bool showVersion = false}) {
+  Widget _buildFooter(
+    BuildContext context,
+    bool isDark, {
+    bool showVersion = false,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
@@ -1090,7 +1196,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
       ),
       child: Row(
-        mainAxisAlignment: showVersion ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
+        mainAxisAlignment: showVersion
+            ? MainAxisAlignment.spaceBetween
+            : MainAxisAlignment.end,
         children: [
           if (showVersion) ...[
             FutureBuilder<String>(
@@ -1129,7 +1237,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           // Company credit
           Flexible(
             child: Text(
-              'Software designed and developed by ARMSS INFO TECH',
+              'Software designed and developed by ARMSS INFOTECH',
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.end,
               style: TextStyle(
@@ -1179,10 +1287,7 @@ class _FaintDotGridPainter extends CustomPainter {
   final Color color;
   final double step;
 
-  _FaintDotGridPainter({
-    required this.color,
-    this.step = 32,
-  });
+  _FaintDotGridPainter({required this.color, this.step = 32});
 
   @override
   void paint(Canvas canvas, Size size) {
